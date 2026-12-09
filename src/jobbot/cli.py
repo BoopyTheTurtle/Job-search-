@@ -13,9 +13,11 @@ import typer
 from jobbot import __version__
 from jobbot.config import load_searches, load_sources
 from jobbot.http import SourceError, make_client
+from jobbot.packed import unpacked
 from jobbot.sources import available, build
 
-DEFAULT_DB = Path("data/jobbot.sqlite")
+DEFAULT_DB = Path("data/jobbot.sqlite.gz")
+DB_HELP = "SQLite store; a `.gz` path is unpacked for the command and packed after (ADR-0005)."
 
 SearchOption = Annotated[
     list[str] | None,
@@ -63,7 +65,7 @@ def crawl(
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="Print RawJob JSON lines; do not store.")
     ] = False,
-    db: Annotated[Path, typer.Option(help="SQLite database path.")] = DEFAULT_DB,
+    db: Annotated[Path, typer.Option(help=DB_HELP)] = DEFAULT_DB,
     search: SearchOption = None,
 ) -> None:
     """Fetch postings, normalize, enrich, dedupe and store them (or print raw with --dry-run)."""
@@ -80,7 +82,7 @@ def crawl(
         from jobbot.pipeline import run_crawl
         from jobbot.store import Store
 
-        with Store(db) as store:
+        with unpacked(db) as path, Store(path) as store:
             summary = run_crawl(
                 store, names, cfg, searches=chosen, since_days=since_days, limit=limit
             )
@@ -139,7 +141,7 @@ def run(
         int | None,
         typer.Option(help="Only postings newer than N days. Default: since the last run."),
     ] = None,
-    db: Annotated[Path, typer.Option(help="SQLite database path.")] = DEFAULT_DB,
+    db: Annotated[Path, typer.Option(help=DB_HELP)] = DEFAULT_DB,
     out_dir: Annotated[Path, typer.Option(help="Where digests/ and runs/ are written.")] = Path(
         "data"
     ),
@@ -155,7 +157,7 @@ def run(
     cfg = load_sources().sources
     names = source or [n for n, c in cfg.items() if c.enabled]
     chosen = load_searches(names=search)
-    with Store(db) as store:
+    with unpacked(db) as path, Store(path) as store:
         result = run_all(
             store,
             chosen,
@@ -166,7 +168,11 @@ def run(
             since_days=since_days,
             limit=limit,
         )
-    typer.echo(f"run {result.run_id} [{result.status}]: {result.new_jobs} new", err=True)
+    typer.echo(
+        f"run {result.run_id} [{result.status}]: {result.new_jobs} new, "
+        f"{result.pruned} descriptions pruned",
+        err=True,
+    )
     for d in result.digests:
         typer.echo(
             f"  {d.search}: {d.strong} strong / {d.possible} possible / {d.senior} senior-only, "

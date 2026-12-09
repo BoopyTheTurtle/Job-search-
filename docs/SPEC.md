@@ -72,7 +72,7 @@ and a link. A footer shows per-source health (fetched / new / errors).
 - Run manually from the Actions tab after adding a source or changing filters.
 - Run locally with `jobbot crawl --dry-run` to debug a connector without sending email.
 - Mark companies or title patterns as "never show again" via `config/profile.yaml`.
-- Query history: `data/jobbot.sqlite` can be opened with any SQLite client.
+- Query history: gunzip `data/jobbot.sqlite.gz` and open it with any SQLite client.
 
 ## 5. System overview
 
@@ -115,8 +115,9 @@ GitHub Actions (cron Wed)                       Secrets: API keys, SMTP
 4. Upsert into SQLite: new job → insert with `first_seen`; existing → update `last_seen`, append sighting.
 5. For each search: filter and score jobs with `first_seen == this run`.
 6. For each search: render its digest and send it through Resend if `RESEND_API_KEY` exists, else write only.
-7. Commit `data/jobbot.sqlite`, `data/digests/<search>/YYYY-MM-DD.md`, `data/runs/YYYY-MM-DD.json` to the `data` branch.
-8. Fail the workflow (red) only if the store could not be written or more than 50% of sources failed.
+7. Mark the postings each digest showed; clear `description_text` of postings that reached no digest once 14 days old (ADR-0005).
+8. Commit `data/jobbot.sqlite.gz` (packed after the run), `data/digests/<search>/YYYY-MM-DD.md`, `data/runs/YYYY-MM-DD.json` to the `data` branch.
+9. Fail the workflow (red) only if the store could not be written or pushed, or more than 50% of sources failed.
 
 ## 6. Canonical data model
 
@@ -301,7 +302,7 @@ later `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `REED_API_KEY`, `JOOBLE_API_KEY`,
 - **Schedule:** `17 6 * * 3` UTC (Wednesday 06:17 UTC, jittered off the hour), plus
   `workflow_dispatch` with inputs `dry_run`, `sources`, `since_days`.
 - **Code branch:** `main` (protected). **Data branch:** `data` (orphan branch holding
-  `jobbot.sqlite`, `digests/`, `runs/`). The workflow checks out `main` for code and
+  `jobbot.sqlite.gz`, `digests/`, `runs/`). The workflow checks out `main` for code and
   `data` into `./data`, then commits back to `data` as `github-actions[bot]`. This keeps
   `main` protected and the PR history clean.
 - **Budget:** one run ≈ 5–10 minutes. Well inside the 2,000 free minutes/month.

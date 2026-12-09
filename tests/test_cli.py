@@ -1,4 +1,9 @@
+import gzip
+import json
 import re
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import pytest
@@ -7,6 +12,10 @@ from typer.testing import CliRunner
 
 from jobbot.cli import app
 from jobbot.sources import available
+from jobbot.sources.remotive import API_URL
+from jobbot.store import Store
+
+REMOTIVE = Path(__file__).resolve().parent / "fixtures" / "remotive" / "sample.json"
 
 runner = CliRunner()
 
@@ -64,3 +73,41 @@ def test_crawl_dry_run_one_search_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.exit_code == 0, result.output
     assert "adzuna:impact-finance: skipped" in result.output
     assert "adzuna:it" not in result.output
+
+
+def _open_packed(gz: Path, tmp: Path) -> Store:
+    raw = tmp / "unpacked.sqlite"
+    with gzip.open(gz, "rb") as src, raw.open("wb") as dst:
+        shutil.copyfileobj(src, dst)
+    return Store(raw)
+
+
+@respx.mock
+def test_run_keeps_the_store_gzipped_and_migrates_a_raw_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for var in ("RESEND_API_KEY", "DIGEST_FROM", "DIGEST_TO"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    respx.get(API_URL).mock(return_value=httpx.Response(200, json=json.loads(REMOTIVE.read_text())))
+    data = tmp_path / "data"
+    with Store(data / "jobbot.sqlite") as legacy:  # a raw store from before ADR-0005
+        legacy.start_run(since=None, now=datetime(2026, 10, 21, tzinfo=UTC))
+    gz = data / "jobbot.sqlite.gz"
+    args = ["run", "--db", str(gz), "--out-dir", str(data), "--source", "remotive"]
+    args += ["--search", "it", "--since-days", "3650", "--no-send"]  # fixture dates are old
+
+    first = runner.invoke(app, args)
+    assert first.exit_code == 0, first.output
+    assert sorted(p.name for p in data.iterdir()) == ["digests", "jobbot.sqlite.gz", "runs"]
+    with _open_packed(gz, tmp_path) as store:
+        assert store.count_jobs() == 2
+
+    respx.get(API_URL).mock(return_value=httpx.Response(500))
+    second = runner.invoke(app, args)
+    assert second.exit_code == 1  # the only source failed; the store is still packed
+    assert sorted(p.name for p in data.iterdir()) == ["digests", "jobbot.sqlite.gz", "runs"]
+    with _open_packed(gz, tmp_path) as store:
+        assert store.count_jobs() == 2
+        last = store.last_successful_run()
+        assert last is not None and last.started_at > datetime(2026, 10, 21, tzinfo=UTC)
