@@ -52,7 +52,7 @@ one PR. Items are ordered by dependency within a phase.
 - [x] Source research: `docs/inventory/impact-finance-sources.md`
 - [x] Impact-finance queries for Adzuna (FR BE NL ES CH DE) and France Travail
 - [ ] Owner: run `weekly-crawl` by hand with `searches: impact-finance` and review the first digest
-- [x] Connector: Workday job API (Ardian, Triton, Global Fund)
+- [x] Connector: Workday job API (Ardian, Triton, Global Fund). Paused 2026-12-09: all three boards sit behind a Cloudflare bot check (#59)
 - [ ] Connector: SuccessFactors sites (RSS blocked by robots.txt; sitemap + job pages needs owner approval)
 - [ ] Connector: UN Careers (approved 2026-10-05, unofficial endpoint)
 - [x] Watchlist seed: every researched employer a connector can read (7 employers)

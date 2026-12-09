@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 from jobbot.config import load_companies
-from jobbot.http import SourceError
+from jobbot.http import BlockedError, SourceError
 from jobbot.models import RawJob
 
 log = logging.getLogger(__name__)
@@ -45,7 +45,9 @@ def crawl_boards(
                     return
         except SourceError as exc:
             log.warning("%s %s failed: %s", name, board, exc)
-            failures.append(board)
+            failures.append(
+                f"{board} (blocked by bot check)" if isinstance(exc, BlockedError) else board
+            )
     if failures and len(failures) == len(boards):
         raise SourceError(f"every {name} board failed: {', '.join(failures)}")
 

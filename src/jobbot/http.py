@@ -20,6 +20,15 @@ class SourceError(RuntimeError):
     """A connector could not complete its fetch. Recorded per source, never fatal to a run."""
 
 
+class BlockedError(SourceError):
+    """The site answered with a bot check (a Cloudflare challenge). It asks for a browser,
+    so retrying cannot pass it, and ADR-0001 rules out pretending to be one."""
+
+
+def _is_bot_check(response: httpx.Response) -> bool:
+    return str(response.headers.get("cf-mitigated", "")).lower() == "challenge"
+
+
 def make_client() -> httpx.Client:
     return httpx.Client(
         headers={
@@ -64,6 +73,8 @@ def _request(
         wait = delay
         try:
             response = client.request(method, url, params=params, headers=headers, json=json)
+            if _is_bot_check(response):
+                raise BlockedError(f"{method} {url} blocked by bot check (Cloudflare challenge)")
             if response.status_code in RETRY_STATUSES and attempt < attempts:
                 time.sleep(_retry_after(response, delay))
                 delay *= 2
