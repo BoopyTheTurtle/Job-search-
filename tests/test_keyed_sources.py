@@ -73,7 +73,7 @@ def test_schema_migrates_v1_database(tmp_path: Path) -> None:
     conn.close()
 
     with Store(path) as store:
-        assert store.schema_version() == 2
+        assert store.schema_version() == 3
         recs = store.source_runs("r1")
         assert recs[0].skipped is False
         store.record_source_run("r1", SourceRunRecord("adzuna", skipped=True))

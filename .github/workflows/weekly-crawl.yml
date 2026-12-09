@@ -2,8 +2,13 @@
 #
 # Code is checked out from `main`; state lives on the orphan `data` branch, which this
 # workflow clones into ./data (gitignored on main), updates, and pushes back as
-# github-actions[bot]. The `data` branch holds jobbot.sqlite, digests/<search>/YYYY-MM-DD.md
-# (one per search in config/searches/, ADR-0004) and runs/YYYY-MM-DD.json. It is created automatically on the first run.
+# github-actions[bot]. The `data` branch holds jobbot.sqlite.gz (ADR-0005: the CLI unpacks
+# it for the run and packs it after; a raw jobbot.sqlite left from before is migrated and
+# removed), digests/<search>/YYYY-MM-DD.md (one per search in config/searches/, ADR-0004)
+# and runs/YYYY-MM-DD.json. It is created automatically on the first run.
+#
+# A failed run or a failed push of the data branch turns the run red and opens or updates
+# the `crawl-failure` issue.
 #
 # Secrets: RESEND_API_KEY, DIGEST_FROM, DIGEST_TO (email is skipped if any is missing).
 # Optional source keys (a source is skipped without its own): ADZUNA_APP_ID, ADZUNA_APP_KEY,
@@ -38,7 +43,7 @@ on:
 
 permissions:
   contents: write
-  issues: write   # crawl-failure issue on a failed scheduled run
+  issues: write   # crawl-failure issue on a failed run or data push
 
 concurrency:
   group: weekly-crawl
@@ -94,7 +99,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: |
           set -uo pipefail
-          args=(--db data/jobbot.sqlite --out-dir data)
+          args=(--db data/jobbot.sqlite.gz --out-dir data)
           if [ "${DRY_RUN:-false}" = "true" ]; then args+=(--no-send); fi
           if [ -n "${SOURCES:-}" ]; then
             IFS=',' read -ra arr <<< "$SOURCES"
@@ -140,11 +145,17 @@ jobs:
           retention-days: 30
 
       - name: Commit and push data branch
-        if: ${{ inputs.dry_run != true }}
+        id: push
+        if: ${{ !cancelled() && inputs.dry_run != true }}
+        continue-on-error: true
         run: |
           set -euo pipefail
           cd data
           rm -f jobbot.sqlite-wal jobbot.sqlite-shm
+          # Only the packed store is committed (ADR-0005). The CLI removes the raw file;
+          # this keeps a leftover one out of the commit, as a raw store outgrew 100 MB.
+          grep -qxF 'jobbot.sqlite' .gitignore 2>/dev/null || echo 'jobbot.sqlite' >> .gitignore
+          if [ -f jobbot.sqlite.gz ]; then git rm --cached --quiet --ignore-unmatch jobbot.sqlite; fi
           git add -A
           if git diff --cached --quiet; then
             echo "nothing to commit"
@@ -156,18 +167,29 @@ jobs:
               commit --quiet -m "crawl ${stamp} (run ${GITHUB_RUN_ID})"
           git push --quiet origin HEAD:data
 
+      # The steps below need a status function such as !cancelled() in `if:`: GitHub
+      # otherwise adds success(), which is false after a failed push.
       - name: Open or update the crawl-failure issue
-        if: steps.run.outcome == 'failure' && inputs.dry_run != true
+        if: >-
+          ${{ !cancelled() && inputs.dry_run != true &&
+          (steps.run.outcome == 'failure' || steps.push.outcome == 'failure') }}
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
         run: |
           set -euo pipefail
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          cause="jobbot run exited non-zero (more than half the sources failed, or the email failed)"
+          if [ "$PUSH_OUTCOME" = "failure" ]; then
+            push_cause="the data branch push failed, so this run's store and digests were not saved"
+            if [ "$RUN_OUTCOME" = "failure" ]; then cause="${cause}; ${push_cause}"; else cause="$push_cause"; fi
+          fi
           latest=$(ls -1 data/runs/*.json 2>/dev/null | sort | tail -n 1 || true)
           summary="(no run summary written)"
           if [ -n "$latest" ]; then summary=$(cat "$latest"); fi
           body=$(printf '%s\n\n%s\n\n```json\n%s\n```\n\n%s' \
-            "The weekly crawl on $(date -u +%Y-%m-%d) exited non-zero (more than half the sources failed, or the email failed)." \
+            "The weekly crawl on $(date -u +%Y-%m-%d) failed: ${cause}." \
             "Run: ${run_url}" \
             "$summary" \
             "This issue is updated by the workflow on each failure and should be closed by hand once the cause is fixed.")
@@ -181,8 +203,11 @@ jobs:
               --label crawl-failure --body "$body"
           fi
 
-      - name: Fail if the run failed
-        if: steps.run.outcome == 'failure'
+      - name: Fail if the run or the data push failed
+        if: ${{ !cancelled() && (steps.run.outcome == 'failure' || steps.push.outcome == 'failure') }}
+        env:
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
         run: |
-          echo "jobbot run exited non-zero (more than half the sources failed, or email failed)."
+          echo "jobbot run: ${RUN_OUTCOME}; data branch push: ${PUSH_OUTCOME}."
           exit 1

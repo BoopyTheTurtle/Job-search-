@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -113,3 +113,33 @@ def test_failed_email_marks_the_run(tmp_path: Path, monkeypatch: pytest.MonkeyPa
             store, [IT], ["remotive"], CONFIGS, out_dir=tmp_path / "out", since_days=60, now=NOW
         )
     assert result.email_failed
+
+
+@respx.mock
+def test_postings_that_reached_no_digest_lose_their_description_after_14_days(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    respx.get(API_URL).mock(return_value=httpx.Response(200, json=json.loads(FIXTURE.read_text())))
+    for var in ("RESEND_API_KEY", "DIGEST_FROM", "DIGEST_TO"):
+        monkeypatch.delenv(var, raising=False)
+
+    def run(store: Store, now: datetime) -> list[str]:
+        result = run_all(
+            store, [IT], ["remotive"], CONFIGS, out_dir=tmp_path / "out", since_days=60, now=now
+        )
+        return [j.title for j in store.jobs_first_seen_in(result.run_id)]
+
+    with Store(tmp_path / "db.sqlite") as store:
+        assert sorted(run(store, NOW)) == ["Junior Python Developer", "Senior Frontend Engineer"]
+        jobs = {j.title: j for j in store.iter_jobs()}
+        shown, dropped = jobs["Junior Python Developer"], jobs["Senior Frontend Engineer"]
+        assert dropped.description_text  # younger than 14 days: kept
+
+        # Both postings are still listed two weeks later; neither counts as new again.
+        assert run(store, NOW + timedelta(days=15)) == []
+        assert store.count_jobs() == 2
+
+        kept, pruned = store.get_job(shown.id), store.get_job(dropped.id)
+        assert kept is not None and kept.description_text == shown.description_text
+        assert pruned is not None and pruned.description_text == ""
+        assert (pruned.title, pruned.url) == (dropped.title, dropped.url)

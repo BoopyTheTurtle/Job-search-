@@ -30,8 +30,8 @@ MIT, see [`LICENSE`](LICENSE).
 - **Weekly run:** the `weekly-crawl` workflow runs Wednesdays 06:17 UTC. Trigger it by hand
   from the Actions tab; tick *dry_run* to get the digest as an artifact without emailing or
   writing state.
-- **State:** the `data` branch holds `jobbot.sqlite`, `digests/YYYY-MM-DD.md` and
-  `runs/YYYY-MM-DD.json`. Only the workflow writes to it.
+- **State:** the `data` branch holds `jobbot.sqlite.gz` (gzip-compressed, ADR-0005),
+  `digests/YYYY-MM-DD.md` and `runs/YYYY-MM-DD.json`. Only the workflow writes to it.
 - **New sources:** run `manual-smoke` for the source, check the artifact, replace the
   synthetic fixture, then flip `enabled: true` in `config/sources.yaml`.
 - **Secrets:** `RESEND_API_KEY`, `DIGEST_FROM`, `DIGEST_TO` in repository settings. Keyed

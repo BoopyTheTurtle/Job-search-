@@ -15,13 +15,17 @@ from typing import Any
 from jobbot.dedupe import merge, norm_company, norm_text
 from jobbot.models import Job
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Incremental migrations keyed by the version they upgrade *to*. Each statement list is
 # applied inside one transaction; `CREATE TABLE IF NOT EXISTS` in _SCHEMA already covers
 # fresh databases, so migrations only touch existing tables.
 _MIGRATIONS: dict[int, list[str]] = {
     2: ["ALTER TABLE source_runs ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0"],
+    # Stores before v3 did not record digests, so all their postings count as undigested
+    # and lose their descriptions to pruning (ADR-0005); the digests themselves stay on
+    # the data branch as Markdown.
+    3: ["ALTER TABLE jobs ADD COLUMN digested_at TEXT"],
 }
 
 _SCHEMA = """
@@ -54,7 +58,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     score_reasons TEXT NOT NULL DEFAULT '[]',
     company_norm TEXT NOT NULL DEFAULT '',
     title_norm TEXT NOT NULL DEFAULT '',
-    first_run_id TEXT
+    first_run_id TEXT,
+    digested_at TEXT
 );
 CREATE INDEX IF NOT EXISTS jobs_company_title ON jobs (company_norm, title_norm);
 CREATE INDEX IF NOT EXISTS jobs_first_run ON jobs (first_run_id);
@@ -383,6 +388,25 @@ class Store:
             "SELECT * FROM jobs WHERE first_run_id = ? ORDER BY posted_at DESC, title", (run_id,)
         ).fetchall()
         return [_row_to_job(r) for r in rows]
+
+    def mark_digested(self, job_ids: Iterable[str], now: datetime) -> None:
+        """Record that these postings reached a digest. The first digest wins."""
+        with self._conn:
+            self._conn.executemany(
+                "UPDATE jobs SET digested_at = ? WHERE id = ? AND digested_at IS NULL",
+                [(_iso(now), job_id) for job_id in job_ids],
+            )
+
+    def prune_descriptions(self, first_seen_before: datetime) -> int:
+        """Clear `description_text` of postings first seen before the cutoff that reached
+        no digest (ADR-0005). Dedupe keys and sightings stay. Returns the rows cleared."""
+        with self._conn:
+            cursor = self._conn.execute(
+                "UPDATE jobs SET description_text = '' "
+                "WHERE digested_at IS NULL AND first_seen < ? AND description_text != ''",
+                (_iso(first_seen_before),),
+            )
+        return cursor.rowcount
 
     def iter_jobs(self) -> Iterator[Job]:
         for row in self._conn.execute("SELECT * FROM jobs ORDER BY first_seen DESC"):

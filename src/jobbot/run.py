@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from jobbot.config import Search, SourceConfig
@@ -17,6 +17,9 @@ from jobbot.filter import Verdict
 from jobbot.models import Job
 from jobbot.pipeline import RunSummary, run_crawl
 from jobbot.store import Store
+
+PRUNE_AFTER = timedelta(days=14)
+"""Postings that reached no digest lose their description once this old (ADR-0005)."""
 
 
 @dataclass
@@ -37,6 +40,7 @@ class RunResult:
     status: str
     new_jobs: int
     digests: list[DigestResult] = field(default_factory=list)
+    pruned: int = 0
 
     @property
     def email_failed(self) -> bool:
@@ -106,6 +110,7 @@ def run_all(
             now=now,
         )
         verdicts_by_search[search.name] = verdicts
+        store.mark_digested((job.id for job in digest.all_jobs()), now)
         digest_dir = out_dir / "digests" / search.name
         digest_dir.mkdir(parents=True, exist_ok=True)
         digest_path = digest_dir / f"{stamp}.md"
@@ -124,6 +129,7 @@ def run_all(
         )
 
     store.update_scores(best_scores(verdicts_by_search))
+    result.pruned = store.prune_descriptions(first_seen_before=now - PRUNE_AFTER)
     runs = out_dir / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     payload = {
