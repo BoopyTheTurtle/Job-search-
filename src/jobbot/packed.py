@@ -33,15 +33,18 @@ def _pack(raw: Path, gz: Path) -> None:
     with closing(sqlite3.connect(raw)) as conn:
         conn.execute("VACUUM")
     partial = gz.with_name(gz.name + ".partial")
-    # mtime=0 and no file name: the same store always packs to the same bytes, so an
-    # unchanged store leaves nothing to commit.
-    with (
-        raw.open("rb") as src,
-        partial.open("wb") as out,
-        gzip.GzipFile(filename="", mode="wb", fileobj=out, compresslevel=6, mtime=0) as dst,
-    ):
-        shutil.copyfileobj(src, dst)
-    partial.replace(gz)
+    try:
+        # mtime=0 and no file name keep timestamps out of the packed bytes.
+        with (
+            raw.open("rb") as src,
+            partial.open("wb") as out,
+            gzip.GzipFile(filename="", mode="wb", fileobj=out, compresslevel=6, mtime=0) as dst,
+        ):
+            shutil.copyfileobj(src, dst)
+        partial.replace(gz)
+    except BaseException:
+        partial.unlink(missing_ok=True)  # never leave half a store for the data commit
+        raise
     _remove_with_sidecars(raw)
 
 

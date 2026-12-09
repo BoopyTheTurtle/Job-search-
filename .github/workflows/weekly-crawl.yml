@@ -76,7 +76,7 @@ jobs:
             mkdir data
             git -C data init --quiet --initial-branch=data
             git -C data remote add origin "$url"
-            printf 'jobbot.sqlite\n*.sqlite-wal\n*.sqlite-shm\n' > data/.gitignore
+            printf '*.sqlite-wal\n*.sqlite-shm\n' > data/.gitignore
             echo "data branch: will be created on first push"
           fi
 
@@ -167,9 +167,8 @@ jobs:
               commit --quiet -m "crawl ${stamp} (run ${GITHUB_RUN_ID})"
           git push --quiet origin HEAD:data
 
-      # The steps below state a status function in `if:`. Without one GitHub adds an
-      # implicit success(), which skipped this step on every failed push from 2026-10-28
-      # to 2026-12-03; it also only looked at the run step, which had succeeded.
+      # The steps below need a status function such as !cancelled() in `if:`: GitHub
+      # otherwise adds success(), which is false after a failed push.
       - name: Open or update the crawl-failure issue
         if: >-
           ${{ !cancelled() && inputs.dry_run != true &&

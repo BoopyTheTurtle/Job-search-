@@ -22,13 +22,10 @@ SCHEMA_VERSION = 3
 # fresh databases, so migrations only touch existing tables.
 _MIGRATIONS: dict[int, list[str]] = {
     2: ["ALTER TABLE source_runs ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0"],
-    3: [
-        "ALTER TABLE jobs ADD COLUMN digested_at TEXT",
-        # Stores before v3 did not record digests. A stored score at or above the default
-        # digest threshold (50) marks the postings that most likely reached one, so
-        # pruning (ADR-0005) keeps their descriptions.
-        "UPDATE jobs SET digested_at = first_seen WHERE score >= 50",
-    ],
+    # Stores before v3 did not record digests, so all their postings count as undigested
+    # and lose their descriptions to pruning (ADR-0005); the digests themselves stay on
+    # the data branch as Markdown.
+    3: ["ALTER TABLE jobs ADD COLUMN digested_at TEXT"],
 }
 
 _SCHEMA = """
