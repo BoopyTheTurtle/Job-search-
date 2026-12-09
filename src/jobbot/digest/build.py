@@ -49,6 +49,18 @@ class Digest:
     def all_jobs(self) -> list[Job]:
         return [*self.strong, *self.possible, *self.senior]
 
+    def reached(self, label: str) -> int:
+        """Jobs of one source row that made it into this digest. A `source:search` row
+        counts by its source: jobs do not record which query found them."""
+        source = label.split(":")[0]
+        return sum(1 for job in self.all_jobs() if job.source == source)
+
+    def yield_pct(self, record: SourceRunRecord) -> str:
+        """Source yield: share of the source's new postings that reached this digest."""
+        if not record.new:
+            return "-"
+        return f"{round(100 * self.reached(record.source) / record.new)}%"
+
     @property
     def attributions(self) -> list[tuple[str, str]]:
         shown = {job.source for job in self.all_jobs()}

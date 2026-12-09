@@ -143,3 +143,23 @@ def test_postings_that_reached_no_digest_lose_their_description_after_14_days(
         assert kept is not None and kept.description_text == shown.description_text
         assert pruned is not None and pruned.description_text == ""
         assert (pruned.title, pruned.url) == (dropped.title, dropped.url)
+
+
+@respx.mock
+def test_run_all_footer_shows_source_yield_per_digest(tmp_path: Path) -> None:
+    respx.get(API_URL).mock(return_value=httpx.Response(200, json=json.loads(FIXTURE.read_text())))
+    with Store(tmp_path / "db.sqlite") as store:
+        result = run_all(
+            store,
+            [IT, IMPACT],
+            ["remotive"],
+            CONFIGS,
+            out_dir=tmp_path / "out",
+            send=False,
+            since_days=60,
+            now=NOW,
+        )
+    it, impact = (Path(d.digest_path).read_text(encoding="utf-8") for d in result.digests)
+    assert "| Source | Fetched | New | In digest | Yield | Status |" in it
+    assert "| remotive | 2 | 2 | 1 | 50% | ok" in it
+    assert "| remotive | 2 | 2 | 0 | 0% | ok" in impact
