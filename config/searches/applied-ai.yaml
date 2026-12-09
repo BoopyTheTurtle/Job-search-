@@ -50,6 +50,5 @@ queries:
       - llm
     max_pages: 1
     page_delay: 2.5           # 8 countries x 6 queries = 48 calls a week, under 25/min
-  jobicy:
-    # Commas mean OR; the API allows 2-140 characters. One call per run.
-    tag: ai engineer,applied ai,ai automation,forward deployed,llm,ai agent,ai developer,ai consultant,prompt engineer,n8n,generative ai
+  # No Jobicy entry: its terms allow one poll an hour, so the single untagged Europe
+  # request (sources.yaml params) feeds every search, this one included.

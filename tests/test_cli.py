@@ -60,7 +60,7 @@ def test_searches_lists_committed_searches() -> None:
     result = runner.invoke(app, ["searches"])
     assert result.exit_code == 0
     assert "impact-finance" in result.output
-    assert "queries: adzuna, francetravail, jobicy, jobtech, reed" in result.output
+    assert "queries: adzuna, francetravail, jobtech, reed" in result.output
     assert "Applied AI" in result.output
 
 

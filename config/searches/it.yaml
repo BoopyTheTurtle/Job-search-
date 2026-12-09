@@ -34,9 +34,6 @@ queries:
     occupation_field: apaJ_2ja_LuF   # Data/IT
   reed:
     keywords: [remote developer, remote software engineer, remote data]
-  # The untagged Europe feed. Without this entry the Applied AI search's tag query would
-  # be Jobicy's only run (a source a search queries no longer runs with its bare params).
-  jobicy: {}
   francetravail:
     keywords: télétravail
     domain: M18           # Informatique / Télécommunication

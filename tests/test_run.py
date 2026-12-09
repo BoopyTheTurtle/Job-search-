@@ -222,7 +222,6 @@ def test_run_all_writes_an_applied_ai_digest_beside_the_others(
     assert "Applied AI Engineer" in digests["it"], "IT keeps AI engineering jobs"
     assert "Applied AI Engineer" not in digests["impact-finance"]
 
-    tags = [call.request.url.params.get("tag") for call in jobicy.calls]
-    assert len(tags) == 2, "one Jobicy call per querying search, in one weekly pass"
-    assert None in tags, "the IT search keeps the untagged Europe feed"
-    assert any(t and "ai engineer" in t for t in tags), "Applied AI queries Jobicy by AI tags"
+    # Jobicy's terms allow one poll an hour: one untagged call feeds every search.
+    assert len(jobicy.calls) == 1
+    assert jobicy.calls[0].request.url.params.get("tag") is None
