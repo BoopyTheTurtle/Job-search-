@@ -33,8 +33,8 @@ _None this week._
 
 | Source | Fetched | New | In digest | Yield | Status |
 |---|---:|---:|---:|---:|---|
-{% for s in d.sources %}
-| {{ s.source }} | {{ s.fetched }} | {{ s.new }} | {{ d.reached(s.source) }} | {{ d.yield_pct(s) }} | {% if s.skipped %}{{ s.error_message }}{% elif s.errors %}error: {{ s.error_message }}{% else %}ok ({{ s.duration_ms }} ms){% endif %} |
+{% for s in d.source_rows() %}
+| {{ s.source }} | {{ s.fetched }} | {{ s.new }} | {{ s.in_digest }} | {{ s.yield_pct }} | {% if s.skipped %}{{ s.error_message }}{% elif s.errors %}error: {{ s.error_message }}{% else %}ok ({{ s.duration_ms }} ms){% endif %} |
 {% endfor %}
 
 {% if d.drop_reasons %}

@@ -98,6 +98,7 @@ def run_all(
     result = RunResult(run_id=crawl.run_id, status=crawl.status, new_jobs=crawl.new_jobs)
     verdicts_by_search: dict[str, list[Verdict]] = {}
 
+    built: list[tuple[Search, Digest]] = []
     for search in searches:
         digest, verdicts = build_digest(
             new_jobs,
@@ -111,6 +112,11 @@ def run_all(
         )
         verdicts_by_search[search.name] = verdicts
         store.mark_digested((job.id for job in digest.all_jobs()), now)
+        built.append((search, digest))
+
+    reached = {job.id: job for _, digest in built for job in digest.all_jobs()}
+    for search, digest in built:
+        digest.reached_any = list(reached.values())
         digest_dir = out_dir / "digests" / search.name
         digest_dir.mkdir(parents=True, exist_ok=True)
         digest_path = digest_dir / f"{stamp}.md"
