@@ -1,6 +1,6 @@
 # ADR-0002: GitHub Actions runtime, SQLite state on a `data` branch, email digest via Resend
 
-Date: 2026-10-03 · Status: Accepted
+Date: 2026-10-03 · Status: Accepted · Amended by ADR-0005 (store committed pruned and gzip-compressed as `jobbot.sqlite.gz`)
 
 ## Context
 The bot runs weekly for one user. Options considered: a cloud VM or serverless function

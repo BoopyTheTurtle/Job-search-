@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Project: personal weekly job-search bot. Read `docs/SPEC.md` first, then `docs/ROADMAP.md`.
+Project: personal weekly job-search bot. Read `docs/SPEC.md` first, then `docs/ROADMAP.md`. Use the terms in `GLOSSARY.md`.
 
 ## Conventions
 - Python ≥ 3.11, `src/jobbot` package, managed with `uv`. Run tools via `uv run …`.
