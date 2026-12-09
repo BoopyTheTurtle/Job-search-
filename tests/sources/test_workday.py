@@ -147,3 +147,16 @@ def test_retry_after_header_sets_the_wait(monkeypatch: pytest.MonkeyPatch) -> No
     with httpx.Client() as client:
         assert list(build("workday", client, PARAMS).fetch(None)) == []
     assert waits == [7.0]
+
+
+@respx.mock
+def test_a_board_behind_a_bot_check_names_the_reason() -> None:
+    route = respx.post(f"{API}/jobs").mock(
+        return_value=httpx.Response(429, headers={"cf-mitigated": "challenge"}, text="<html/>")
+    )
+    with (
+        httpx.Client() as client,
+        pytest.raises(SourceError, match=r"ArdianCareers \(blocked by bot check\)"),
+    ):
+        list(build("workday", client, PARAMS).fetch(None))
+    assert route.call_count == 1

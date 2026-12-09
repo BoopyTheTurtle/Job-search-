@@ -9,6 +9,7 @@ companies:
   - name: Ardian
     ats: workday
     slug: ardian.wd103/ArdianCareers
+    enabled: false   # 2026-12-09: Cloudflare bot check (cf-mitigated: challenge) on every request; ADR-0001
     notes: Paris, Luxembourg, Frankfurt, Madrid, Zurich and others
   - name: EQT
     ats: greenhouse
@@ -30,6 +31,7 @@ companies:
   - name: Global Fund
     ats: workday
     slug: theglobalfund.wd1/External
+    enabled: false   # 2026-12-09: Cloudflare bot check (cf-mitigated: challenge) on every request; ADR-0001
     notes: Geneva
   - name: OECD
     ats: smartrecruiters

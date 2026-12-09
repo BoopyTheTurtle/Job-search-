@@ -36,3 +36,19 @@ def test_get_json_still_parses_json() -> None:
     respx.get(URL).mock(return_value=httpx.Response(200, json={"ok": True}))
     with httpx.Client() as client:
         assert get_json(client, URL) == {"ok": True}
+
+
+CHALLENGE = httpx.Response(
+    429,
+    headers={"cf-mitigated": "challenge", "server": "cloudflare", "content-type": "text/html"},
+    text="<html>Security Check</html>",
+)
+
+
+@respx.mock
+def test_a_bot_check_is_not_retried_and_says_so() -> None:
+    # Cloudflare's challenge asks for a browser; retrying cannot pass it, and we don't try.
+    route = respx.get(URL).mock(return_value=CHALLENGE)
+    with httpx.Client() as client, pytest.raises(http.BlockedError, match="blocked by bot check"):
+        get_json(client, URL)
+    assert route.call_count == 1
