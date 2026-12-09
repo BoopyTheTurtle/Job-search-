@@ -45,7 +45,7 @@ one PR. Items are ordered by dependency within a phase.
 - [ ] Connector: Jooble, The Muse, Careerjet (keys permitting)
 - [x] Per-country remote vocabulary (DE, FR, ES, IT, NL, PL, SV, NO, FI, LV)
 - [x] Crawl failure → GitHub issue automation (`crawl-failure` label)
-- [ ] Source health dashboard section in digest (now Phase 2c, PR 3)
+- [ ] Source health dashboard section in digest (now #49)
 
 ## Phase 2b — Impact-finance search (ADR-0004)
 - [x] Parallel searches in `config/searches/`, one digest and email each; new role families
@@ -62,7 +62,7 @@ one PR. Items are ordered by dependency within a phase.
 Source audit of runs to 2026-10-21: adzuna (499 postings in a digest, 6% yield),
 francetravail (206, 7%) and himalayas (80, 4%) carry the digests; weworkremotely, jobicy
 and reed have the best yield (23–26%). Arbeitnow stored 7,597 postings at 0.7% yield.
-- [ ] #47: prune and compress the store, alert on a failed `data` push (ADR-0005). Blocks the rest
+- [ ] #47: prune and compress the store, alert on a failed `data` push (ADR-0005). Restores the weekly digest
 - [ ] #48: restrict Arbeitnow to remote postings or disable it; disable RemoteOK (1 of 78) and Remotive (robots.txt); slow Workday with backoff (429 on all boards)
 - [ ] #49: source yield per source in the digest footer
 - [ ] #50: `applied_ai` role family and Applied AI search with Adzuna and Jobicy queries
