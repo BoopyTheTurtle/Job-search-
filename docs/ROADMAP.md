@@ -62,12 +62,14 @@ one PR. Items are ordered by dependency within a phase.
 Source audit of runs to 2026-10-21: adzuna (499 postings in a digest, 6% yield),
 francetravail (206, 7%) and himalayas (80, 4%) carry the digests; weworkremotely, jobicy
 and reed have the best yield (23–26%). Arbeitnow stored 7,597 postings at 0.7% yield.
-- [ ] PR 1: prune and compress the store, alert on a failed `data` push (ADR-0005). Blocks the rest
-- [ ] PR 2: restrict Arbeitnow to remote postings or disable it; disable RemoteOK (1 of 78) and Remotive (robots.txt); slow Workday with backoff (429 on all boards)
-- [ ] PR 3: source yield per source in the digest footer
-- [ ] PR 4: `applied_ai` role family, degree-gate penalty, Applied AI search with Himalayas, Jobicy and Adzuna queries
-- [ ] PR 5: NVA CVVP connector (Latvia), disabled until a smoke run; keep only above 5% yield
-- [ ] Later: Jooble, once the owner holds a key and its Latvia coverage is checked
+- [ ] #47: prune and compress the store, alert on a failed `data` push (ADR-0005). Blocks the rest
+- [ ] #48: restrict Arbeitnow to remote postings or disable it; disable RemoteOK (1 of 78) and Remotive (robots.txt); slow Workday with backoff (429 on all boards)
+- [ ] #49: source yield per source in the digest footer
+- [ ] #50: `applied_ai` role family and Applied AI search with Adzuna and Jobicy queries
+- [ ] #53: degree-gate penalty (after #50)
+- [ ] #54: Himalayas keyword search (after #50)
+- [ ] #51: NVA CVVP connector (Latvia, after #47 and #49), disabled until a smoke run; keep only above 5% yield
+- [ ] #52, later: Jooble, once the owner holds a key and its Latvia coverage is checked
 
 ## Phase 3 — Employer-direct (ATS)
 - [x] ATS connectors: Greenhouse, SmartRecruiters, Recruitee (live dry-run 2026-10-05)
