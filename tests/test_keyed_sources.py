@@ -47,8 +47,8 @@ def test_digest_shows_skipped_sources_distinctly() -> None:
 
     digest, _ = build_digest([], Profile(), run_id="r", since=None, sources=sources, now=NOW)
     md = render_markdown(digest)
-    assert "| adzuna | 0 | 0 | skipped: missing ADZUNA_APP_ID |" in md
-    assert "| remotive | 3 | 1 | ok (100 ms) |" in md
+    assert "| adzuna | 0 | 0 | 0 | - | skipped: missing ADZUNA_APP_ID |" in md
+    assert "| remotive | 3 | 1 | 0 | 0% | ok (100 ms) |" in md
 
 
 def test_schema_migrates_v1_database(tmp_path: Path) -> None:

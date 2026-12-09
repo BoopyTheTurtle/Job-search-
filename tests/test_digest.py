@@ -85,7 +85,7 @@ def test_render_markdown() -> None:
     assert "[lv]" in md
     assert "region not stated" in md
     assert "<summary>Senior-only roles (1)</summary>" in md
-    assert "| arbeitnow | 0 | 0 | error: 403 Forbidden |" in md
+    assert "| arbeitnow | 0 | 0 | 0 | - | error: 403 Forbidden |" in md
     assert "Filtered out: not eligible (1), role family other (1)." in md
 
 
@@ -109,7 +109,7 @@ def test_render_html_and_text() -> None:
     text = render_text(digest)
     assert "STRONG MATCHES (1)" in text
     assert "https://acme.com/possible" in text
-    assert "arbeitnow: fetched 0, new 0, ERROR 403 Forbidden" in text
+    assert "arbeitnow: fetched 0, new 0, in digest 0, yield -, ERROR 403 Forbidden" in text
 
 
 def test_attribution_only_when_the_source_is_shown() -> None:

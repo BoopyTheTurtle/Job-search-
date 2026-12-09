@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,6 +20,22 @@ ATTRIBUTIONS = {
 
 
 @dataclass
+class SourceRow:
+    """One source's footer line: its run rows summed; `yield_pct` is the share of the source's
+    new postings that reached any digest of the run."""
+
+    source: str
+    fetched: int = 0
+    new: int = 0
+    errors: int = 0
+    duration_ms: int = 0
+    error_message: str | None = None
+    skipped: bool = False
+    in_digest: int = 0
+    yield_pct: str = "-"
+
+
+@dataclass
 class Digest:
     date: datetime
     run_id: str
@@ -31,6 +48,8 @@ class Digest:
     sources: list[SourceRunRecord] = field(default_factory=list)
     status: str = "ok"
     title: str = ""
+    reached_any: list[Job] = field(default_factory=list)
+    """Jobs that reached any digest of the run; empty means this digest alone."""
 
     @property
     def heading(self) -> str:
@@ -48,6 +67,25 @@ class Digest:
 
     def all_jobs(self) -> list[Job]:
         return [*self.strong, *self.possible, *self.senior]
+
+    def source_rows(self) -> list[SourceRow]:
+        """Footer rows, one per source: its `source:search` run rows aggregated."""
+        here = Counter(job.source for job in self.all_jobs())
+        anywhere = Counter(job.source for job in (self.reached_any or self.all_jobs()))
+        rows: dict[str, SourceRow] = {}
+        for record in self.sources:
+            name = record.source.split(":")[0]
+            row = rows.setdefault(name, SourceRow(source=name))
+            row.fetched += record.fetched
+            row.new += record.new
+            row.duration_ms += record.duration_ms
+            row.errors += record.errors
+            row.skipped = row.skipped or record.skipped
+            row.error_message = row.error_message or record.error_message
+        for name, row in rows.items():
+            row.in_digest = here[name]
+            row.yield_pct = f"{round(100 * anywhere[name] / row.new)}%" if row.new else "-"
+        return list(rows.values())
 
     @property
     def attributions(self) -> list[tuple[str, str]]:
