@@ -28,8 +28,9 @@ class Taxonomy:
     title_patterns: dict[RoleFamily, list[re.Pattern[str]]]
     description_patterns: dict[RoleFamily, list[re.Pattern[str]]]
     exclude_title: list[re.Pattern[str]]
-    tie_break: tuple[RoleFamily, ...] = ()
-    """Families that may settle a full tie among themselves: the earliest listed wins."""
+    tie_break: tuple[tuple[RoleFamily, ...], ...] = ()
+    """Groups of families that may settle a full tie among themselves: when every tied
+    family sits in one group, the earliest listed in that group wins."""
 
 
 def _as_list(value: object) -> list[str]:
@@ -62,7 +63,10 @@ def load_taxonomy(path: Path | None = None) -> Taxonomy:
     exclude = data.get("exclude") or {}
     if not isinstance(exclude, dict):
         raise ValueError("taxonomy.exclude must be a mapping")
-    tie_break = tuple(RoleFamily(name) for name in _as_list(data.get("tie_break")))
+    groups = data.get("tie_break") or []
+    if not isinstance(groups, list) or not all(isinstance(g, list) for g in groups):
+        raise ValueError("taxonomy.tie_break must be a list of family lists")
+    tie_break = tuple(tuple(RoleFamily(name) for name in _as_list(g)) for g in groups)
     return Taxonomy(title, description, _compile(_as_list(exclude.get("title"))), tie_break)
 
 
@@ -93,11 +97,11 @@ def classify_role(
     if best_title_hits == 0 and best_score < MIN_BODY_ONLY_HITS:
         return RoleFamily.OTHER
     # Tie on score: the family with more title hits wins. A full tie is ambiguous → other,
-    # unless every tied family is in `tie_break`, which then names the winner.
+    # unless every tied family sits in one `tie_break` group, which then names the winner.
     tied = [family for family, s in ranked if s == (best_score, best_title_hits)]
     if len(tied) > 1:
-        order = taxonomy.tie_break
-        if all(family in order for family in tied):
-            return min(tied, key=order.index)
+        for order in taxonomy.tie_break:
+            if all(family in order for family in tied):
+                return min(tied, key=order.index)
         return RoleFamily.OTHER
     return best

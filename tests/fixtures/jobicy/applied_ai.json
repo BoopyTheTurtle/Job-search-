@@ -1,0 +1,53 @@
+{
+  "apiVersion": "2.0",
+  "documentationUrl": "https://jobicy.com/jobs-rss-feed",
+  "friendlyNotice": "Usage of the API is subject to the Jobicy terms; keep the canonical URL.",
+  "jobCount": 3,
+  "jobs": [
+    {
+      "id": 5001,
+      "url": "https://jobicy.com/jobs/5001-applied-ai-engineer",
+      "jobSlug": "5001-applied-ai-engineer",
+      "jobTitle": "Applied AI Engineer",
+      "companyName": "Acme Agents",
+      "companyLogo": "",
+      "jobIndustry": ["Software Engineering"],
+      "jobType": ["full-time"],
+      "jobGeo": "EU",
+      "jobLevel": "Any",
+      "jobExcerpt": "Ship LLM agents for our customers.",
+      "jobDescription": "<p>Ship LLM agents and RAG pipelines in Python and TypeScript with Claude Code. Remote from anywhere in the EU.</p>",
+      "pubDate": "2026-10-05 09:00:00"
+    },
+    {
+      "id": 5002,
+      "url": "https://jobicy.com/jobs/5002-ai-automation-specialist",
+      "jobSlug": "5002-ai-automation-specialist",
+      "jobTitle": "Junior AI Automation Specialist",
+      "companyName": "Globex Ops",
+      "companyLogo": "",
+      "jobIndustry": ["Business"],
+      "jobType": ["contract"],
+      "jobGeo": "EU",
+      "jobLevel": "Entry",
+      "jobExcerpt": "Automate back-office work with n8n and Zapier.",
+      "jobDescription": "<p>Automate back-office workflows with n8n, Zapier and Make.com, wiring in LLM steps. Fully remote within the EU.</p>",
+      "pubDate": "2026-10-04 15:30:00"
+    },
+    {
+      "id": 5003,
+      "url": "https://jobicy.com/jobs/5003-data-scientist",
+      "jobSlug": "5003-data-scientist",
+      "jobTitle": "Data Scientist",
+      "companyName": "Initech Analytics",
+      "companyLogo": "",
+      "jobIndustry": ["Data Science"],
+      "jobType": ["full-time"],
+      "jobGeo": "EU",
+      "jobLevel": "Any",
+      "jobExcerpt": "Build forecasting models.",
+      "jobDescription": "<p>Build forecasting models with pandas and scikit-learn and fine-tune LLMs. Remote within the EU.</p>",
+      "pubDate": "2026-10-05 11:00:00"
+    }
+  ]
+}

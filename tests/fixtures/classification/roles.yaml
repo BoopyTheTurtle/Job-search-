@@ -162,3 +162,35 @@
 - title: Économiste principal(e)
   description: ""
   expected: intl_development
+# Applied AI (GLOSSARY.md): building with existing models is applied_ai; ML research,
+# model training and data science stay data_ml_ai.
+- title: Applied AI Engineer
+  description: ""
+  expected: applied_ai
+- title: AI Automation Specialist
+  description: ""
+  expected: applied_ai
+- title: Forward Deployed Engineer
+  description: ""
+  expected: applied_ai
+- title: AI Developer   # outscores software_dev's generic "developer"
+  description: ""
+  expected: applied_ai
+- title: AI Solutions Engineer   # outscores it_ops_qa_product's "solutions engineer"
+  description: ""
+  expected: applied_ai
+- title: Software Engineer, AI   # tie with software_dev: applied_ai is listed first
+  description: ""
+  expected: applied_ai
+- title: Machine Learning Researcher
+  description: ""
+  expected: data_ml_ai
+- title: Data Scientist
+  description: ""
+  expected: data_ml_ai
+- title: AI Researcher   # tie with applied_ai: data_ml_ai is listed first
+  description: ""
+  expected: data_ml_ai
+- title: AI Trainer - Writing
+  description: Rate and rewrite chatbot answers to train large language models.
+  expected: other
