@@ -26,6 +26,7 @@ companies:
   - name: Triton
     ats: workday
     slug: tritonpartners.wd3/External
+    enabled: false   # 2026-12-09: Cloudflare bot check on job details from GitHub's runners; ADR-0001
     notes: Frankfurt, Luxembourg, Stockholm and others
   # International organisations
   - name: Global Fund
