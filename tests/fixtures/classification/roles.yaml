@@ -194,3 +194,9 @@
 - title: AI Trainer - Writing
   description: Rate and rewrite chatbot answers to train large language models.
   expected: other
+- title: Humanitarian Aid Coordinator   # "ai" must match a whole token, not "Aid"
+  description: ""
+  expected: intl_development
+- title: Aircraft Maintenance Technician
+  description: ""
+  expected: other

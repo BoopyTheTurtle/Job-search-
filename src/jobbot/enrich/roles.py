@@ -19,8 +19,9 @@ _BODY_CHARS = 4000
 
 
 def _compile(patterns: list[str]) -> list[re.Pattern[str]]:
-    # Token boundaries that also work for "c++", ".net", "c#".
-    return [re.compile(rf"(?<![a-z0-9]){p}(?![a-z0-9])", re.IGNORECASE) for p in patterns]
+    # Token boundaries that also work for "c++", ".net", "c#". The group makes them apply to
+    # every alternative, not just the first and last ("ai" must not match "Aid").
+    return [re.compile(rf"(?<![a-z0-9])(?:{p})(?![a-z0-9])", re.IGNORECASE) for p in patterns]
 
 
 @dataclass(frozen=True)
