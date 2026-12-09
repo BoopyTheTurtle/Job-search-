@@ -41,7 +41,7 @@ sources:
     enabled: true
     tier: A
     terms: https://github.com/Jobicy/remote-jobs-api
-    rate_limit_rps: 0.1   # Jobicy: poll at most once per hour; one request per run
+    rate_limit_rps: 0.1   # Jobicy: one sync pass per hour at most; one request per querying search (IT, Applied AI)
     params:
       geo: europe
   weworkremotely:
@@ -66,7 +66,7 @@ sources:
     enabled: true           # manual-smoke passed 2026-10-03 (AT, 5 live postings)
     tier: B
     terms: https://developer.adzuna.com/docs/terms_of_service   # "Jobs by Adzuna" credit required
-    rate_limit_rps: 0.4     # terms: 25/min, 250/day, 1000/week; IT 26 calls + impact-finance 96
+    rate_limit_rps: 0.4     # terms: 25/min, 250/day, 1000/week; IT 26 + impact-finance 96 + Applied AI 48 = 170 calls
     env: [ADZUNA_APP_ID, ADZUNA_APP_KEY]
     params:
       countries: [at, be, de, es, fr, it, nl, pl, gb, us, ca, au, nz]

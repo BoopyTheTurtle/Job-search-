@@ -230,8 +230,10 @@ Families: `software_dev`, `devops_cloud`, `data_ml_ai`, `it_ops_qa_product` (IT 
 LLM and agent engineers, AI solutions and forward-deployed engineers; not ML research or
 data science). Exclusions only one search needs live in that search's
 `exclude_title_patterns`.
-Title match weighs 3x description match. Ties → `other`, except a tie among the families
-listed in `tie_break`, which goes to the earliest listed. Jobs whose family is `other`
+Title match weighs 3x description match. `tie_break` lists groups of families: a tie
+inside one group goes to the earliest listed in that group, and a tie across groups goes
+to `other`. The IT group lists `data_ml_ai` before `applied_ai`, so a title naming ML or
+data work stays out of Applied AI. Jobs whose family is `other`
 are excluded.
 
 ### 8.5 Seniority
@@ -282,6 +284,23 @@ digest:
 queries:                      # per-source params merged over sources.yaml `params`
   adzuna: {what: remote, category: it-jobs}
 ```
+
+The Applied AI search (`config/searches/applied-ai.yaml`):
+```yaml
+title: Applied AI
+eligible_regions: [WORLDWIDE, EU, EEA, CH]
+home_country: LV              # hybrid jobs count anywhere in Latvia
+languages: [en, lv]
+role_families: [applied_ai]
+seniority: [intern, junior, mid]
+employment_types: [full_time, part_time, contract, freelance, internship]
+keyword_boosts: [claude, claude code, cursor, agentic, agents, llm, rag, n8n, make.com,
+                 zapier, prompt, python, typescript, automation, vibe coding]
+queries:
+  adzuna: {what: [forward deployed engineer, ai engineer, ai automation, ai developer,
+                  ai consultant, llm]}   # 8 countries x 6 = 48 calls a run
+```
+Jobicy runs once per run, untagged, for every search: its terms allow one poll an hour.
 
 Work arrangement fields (see `config/searches/impact-finance.yaml`): `hybrid_regions`
 (default: the home country), `onsite_regions` (default: none; when set, an unknown

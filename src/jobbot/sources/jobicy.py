@@ -1,12 +1,14 @@
 """Jobicy remote jobs API. Docs: https://github.com/Jobicy/remote-jobs-api
 
 Endpoint: GET https://jobicy.com/api/v2/remote-jobs?count=<n>&geo=<region>[&industry=..][&tag=..]
-Keyless. Jobicy asks not to poll more than once per hour and to keep its canonical URL,
-so this connector makes exactly one request per run with `count` capped at 50. The
+Keyless. Jobicy asks to start a sync pass at most once per hour (requests within one pass
+are fine) and to keep its canonical URL, so this connector makes exactly one request per
+fetch with `count` capped at 50; a weekly crawl makes one per querying search. The
 `geo` filter (default `europe`) is applied server-side; `jobGeo` becomes `location_raw`.
 Remote by definition (`remote_hint=True`).
 
-params: `geo` (default "europe"), `industry`, `tag`.
+params: `geo` (default "europe"), `industry`, `tag` (keywords; commas mean OR, words
+within one alternative AND; 2-140 characters).
 """
 
 from __future__ import annotations

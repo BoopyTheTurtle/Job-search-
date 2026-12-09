@@ -1,0 +1,54 @@
+# The Applied AI search (GLOSSARY.md): people who build products, automations and agents
+# with existing AI models. ML research, model training and data science stay in the IT
+# search's `data_ml_ai`. Remote EU-eligible work, or hybrid anywhere in Latvia.
+# Committed on purpose: it holds preferences, not secrets. The recipient address comes from
+# the DIGEST_TO secret in CI; `digest.to` is the local fallback.
+title: Applied AI
+eligible_regions: [WORLDWIDE, EU, EEA, CH]   # not EUROPE: it would admit UK-only jobs
+home_country: LV
+# hybrid_regions unset: hybrid jobs count in the home country only. No on-site jobs.
+languages: [en, lv]
+role_families: [applied_ai]
+seniority: [intern, junior, mid]           # senior/lead kept but collapsed
+employment_types: [full_time, part_time, contract, freelance, internship]
+keyword_boosts:
+  - claude
+  - claude code
+  - cursor
+  - agentic
+  - agents
+  - llm
+  - rag
+  - n8n
+  - make.com
+  - zapier
+  - prompt
+  - python
+  - typescript
+  - automation
+  - vibe coding
+exclude_companies: []
+exclude_title_patterns: []   # none yet: tune after the first digests
+digest:
+  min_score: 50
+  max_items: 150
+  to: []
+# Per-source query parameters for this search, merged over `params` in sources.yaml. The
+# queries use the most common titles on live boards (sample of 2026-12-09).
+queries:
+  adzuna:
+    # EU indexes only: remote postings in GB, US, CA, AU and NZ rarely allow EU work.
+    # Adzuna has no Latvian index.
+    countries: [de, nl, pl, es, fr, it, at, be]
+    category: null            # AI roles sit in IT, consultancy and engineering categories
+    what:                     # Adzuna ANDs the words of each query
+      - forward deployed engineer
+      - ai engineer           # also finds applied AI, AI automation and AI solutions engineers
+      - ai automation
+      - ai developer          # also finds AI agent developers
+      - ai consultant
+      - llm
+    max_pages: 1
+    page_delay: 2.5           # 8 countries x 6 queries = 48 calls a week, under 25/min
+  # No Jobicy entry: its terms allow one poll an hour, so the single untagged Europe
+  # request (sources.yaml params) feeds every search, this one included.

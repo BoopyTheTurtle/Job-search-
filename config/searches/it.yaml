@@ -6,7 +6,8 @@ eligible_regions: [WORLDWIDE, EU, EEA, CH]   # not EUROPE: it would admit UK-onl
 home_country: LV
 # hybrid_regions unset: hybrid jobs count in the home country only. No on-site jobs.
 languages: [en, fr, lv, es]
-role_families: [software_dev, devops_cloud, data_ml_ai, it_ops_qa_product]
+# applied_ai too: AI engineering jobs left data_ml_ai for it and stay in this digest.
+role_families: [software_dev, devops_cloud, data_ml_ai, it_ops_qa_product, applied_ai]
 seniority: [intern, junior, mid]
 employment_types: [full_time, part_time, contract, freelance, internship]
 keyword_boosts: [python, typescript, javascript, html, css, c]   # owner's main languages

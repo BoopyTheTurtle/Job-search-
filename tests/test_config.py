@@ -8,7 +8,7 @@ from jobbot.models import RoleFamily
 
 def test_committed_searches_load() -> None:
     searches = {s.name: s for s in load_searches()}
-    assert set(searches) == {"it", "impact-finance"}
+    assert set(searches) == {"it", "impact-finance", "applied-ai"}
     for search in searches.values():
         assert search.digest.to == [], "no addresses in committed searches; use DIGEST_TO"
         assert search.home_country == "LV"

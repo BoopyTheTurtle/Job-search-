@@ -42,18 +42,20 @@ families:
       - "aws|amazon web services|azure|google cloud|gcp"
       - "ci/cd|continuous integration|continuous delivery|github actions|gitlab ci|jenkins"
       - "infrastructure as code|iac|sre|site reliability"
+  # Data science, ML research and model training. Building with existing models is
+  # `applied_ai` below.
   data_ml_ai:
     title:
       - "data (?:engineer|scientist|analyst|architect|platform)"
       - "machine learning|ml (?:engineer|ops)|mlops"
-      - "ai (?:engineer|developer|researcher|specialist)|artificial intelligence"
-      - "deep learning|nlp|computer vision|llm|generative ai|prompt engineer"
+      - "(?:ai|artificial intelligence|ml|machine learning|llm|nlp|deep learning) (?:research(?:er)?|scientist)|applied scientist"
+      - "deep learning|nlp|computer vision"
       - "analytics engineer|bi (?:developer|engineer|analyst)|business intelligence"
       - "etl|data warehouse|dbt|spark|snowflake|databricks"
     description:
-      - "pandas|numpy|scikit-learn|pytorch|tensorflow|hugging ?face|langchain"
+      - "pandas|numpy|scikit-learn|pytorch|tensorflow|hugging ?face"
       - "spark|airflow|dbt|snowflake|databricks|bigquery|redshift"
-      - "machine learning|data pipelines?|data modeling|feature engineering|llms?"
+      - "machine learning|data pipelines?|data modeling|feature engineering"
       - "\\bsql\\b|data warehouse|etl|elt|statistics|a/b test|dashboards?|tableau|power bi|looker"
   it_ops_qa_product:
     title:
@@ -70,6 +72,22 @@ families:
       - "test cases|selenium|cypress|playwright|test automation|regression testing"
       - "product roadmap|backlog|stakeholders|user stories|scrum|sprints?"
       - "incident(?:s| management)|monitoring|windows server|linux|networking|vpn|firewall|sla"
+  # The Applied AI search (GLOSSARY.md): people who build products, automations and agents
+  # with existing AI models. The bare "ai" line is a signal like software_dev's language
+  # line, so "AI Developer" outscores software_dev's generic "developer".
+  applied_ai:
+    title:
+      - "(?:ai|artificial intelligence) (?:engineer|developer|specialist|consultant|architect|automation|solutions?|agents?|integration|implementation|builder)"
+      - "ai|genai|artificial intelligence|intelligence artificielle|mākslīg\\w* intelekt\\w*|llms?|large language models?|agentic"
+      - "forward[- ]deployed"
+      - "(?:llm|agents?|agentic|prompt) (?:engineer|developer|specialist|consultant|architect|builder)"
+      - "n8n|zapier|make\\.com|workflow automation"
+    description:
+      - "llms?|large language models?|generative ai|genai|gpt-?[0-9a-z.]*|openai|anthropic|claude|gemini"
+      - "rag|retrieval[- ]augmented generation|vector (?:databases?|stores?|search)|embeddings|pgvector|pinecone|weaviate|qdrant"
+      - "langchain|llamaindex|langgraph|crewai|autogen|semantic kernel|mcp|model context protocol"
+      - "ai agents?|agentic|agent (?:workflows?|frameworks?)|tool calling|function calling|prompt engineering"
+      - "n8n|zapier|make\\.com|workflow automation|no[- ]code|low[- ]code|rpa|ai automation"
   # The four families below serve the impact-finance search. Keep a title phrase in one
   # family only: a title that hits two families equally is ambiguous and becomes `other`.
   # French titles use "charg\\S*" so chargé, chargée and chargé(e) all match.
@@ -132,9 +150,16 @@ families:
       - "budget (?:monitoring|tracking)|financial reporting|procurement|contracts? management"
       - "prince2|pmp|ipma|pmi|capm|pm²"
       - "gestion de projets?|suivi budgétaire|livrables|cahier des charges|marchés publics"
-# A title that hits these families equally (say "Investment Analyst - Private Equity")
-# goes to the earliest listed instead of `other`. IT families keep the strict rule.
-tie_break: [private_equity, finance_investment, intl_development, project_admin]
+# A title that hits families of one group equally goes to the earliest listed in that
+# group instead of `other`; a tie across groups stays `other`.
+tie_break:
+  # "Investment Analyst - Private Equity" → private_equity.
+  - [private_equity, finance_investment, intl_development, project_admin]
+  # The IT search wants all five, so a tie among them no longer drops the job. data_ml_ai
+  # comes first: a title naming ML or data work ("AI Researcher", "ML Engineer - LLM")
+  # stays out of Applied AI. applied_ai beats the rest: "Software Engineer, AI" and
+  # "Forward Deployed Software Engineer" reach the Applied AI digest and, through it, IT.
+  - [data_ml_ai, applied_ai, software_dev, devops_cloud, it_ops_qa_product]
 exclude:
   # Titles no search wants. Exclusions that only one search needs live in that search's
   # `exclude_title_patterns` (config/searches/*.yaml).
@@ -145,6 +170,7 @@ exclude:
     - "customer success manager|customer support representative|customer service"
     - "(?:office|administrative|executive|virtual|personal) assistant|office manager|receptionist"
     - "content reviewer|content moderator|data entry|transcri(?:ber|ption)|annotator|rater"
+    - "ai (?:trainer|tutor)s?"   # gig data-labelling work, not building with AI
     - "accounts (?:receivable|payable)|clerk|auditor|tax "
     - "(?:graphic|visual|ui/ux|ux/ui|ux|ui|product|brand|motion) designer|illustrator|video editor"
     - "nurse|physician|therapist|pharmacist|dentist"

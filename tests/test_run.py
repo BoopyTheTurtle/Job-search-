@@ -6,14 +6,16 @@ import httpx
 import pytest
 import respx
 
-from jobbot.config import Search, SourceConfig
+from jobbot.config import Search, SourceConfig, load_searches
 from jobbot.digest.send import RESEND_URL
 from jobbot.models import RoleFamily
 from jobbot.run import run_all
+from jobbot.sources.jobicy import API_URL as JOBICY_URL
 from jobbot.sources.remotive import API_URL
 from jobbot.store import Store
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "remotive" / "sample.json"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FIXTURE = FIXTURES / "remotive" / "sample.json"
 NOW = datetime(2026, 10, 7, 6, 17, tzinfo=UTC)
 CONFIGS = {"remotive": SourceConfig(terms="https://example.com")}
 IT = Search(name="it", title="IT", home_country="LV", languages=["en", "fr", "lv", "es"])
@@ -186,3 +188,40 @@ def test_run_all_footer_has_one_row_per_source_and_yield_within_100(tmp_path: Pa
         assert text.count("| remotive") == 1
     assert "| remotive | 4 | 2 | 1 | 50% | ok" in it_md
     assert "| remotive | 4 | 2 | 0 | 50% | ok" in impact_md
+
+
+@respx.mock
+def test_run_all_writes_an_applied_ai_digest_beside_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = json.loads((FIXTURES / "jobicy" / "applied_ai.json").read_text(encoding="utf-8"))
+    jobicy = respx.get(JOBICY_URL).mock(return_value=httpx.Response(200, json=payload))
+    for var in ("RESEND_API_KEY", "DIGEST_FROM", "DIGEST_TO"):
+        monkeypatch.delenv(var, raising=False)
+    configs = {"jobicy": SourceConfig(terms="https://example.com", params={"geo": "europe"})}
+
+    with Store(tmp_path / "db.sqlite") as store:
+        result = run_all(
+            store,
+            load_searches(),  # the committed search files
+            ["jobicy"],
+            configs,
+            out_dir=tmp_path / "out",
+            send=False,
+            since_days=60,
+            now=NOW,
+        )
+
+    digests = {d.search: Path(d.digest_path).read_text(encoding="utf-8") for d in result.digests}
+    assert set(digests) == {"applied-ai", "impact-finance", "it"}
+    applied = digests["applied-ai"]
+    assert applied.startswith("# Applied AI job digest 2026-10-07")
+    assert "Applied AI Engineer" in applied
+    assert "Junior AI Automation Specialist" in applied
+    assert "Data Scientist" not in applied, "data science stays out of Applied AI"
+    assert "Applied AI Engineer" in digests["it"], "IT keeps AI engineering jobs"
+    assert "Applied AI Engineer" not in digests["impact-finance"]
+
+    # Jobicy's terms allow one poll an hour: one untagged call feeds every search.
+    assert len(jobicy.calls) == 1
+    assert jobicy.calls[0].request.url.params.get("tag") is None
