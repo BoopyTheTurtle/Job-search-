@@ -31,6 +31,57 @@ def make_client() -> httpx.Client:
     )
 
 
+MAX_RETRY_AFTER = 60.0
+
+
+def _retry_after(response: httpx.Response, fallback: float) -> float:
+    """Seconds to wait before retrying: the `Retry-After` header (delta-seconds, capped)
+    when present and valid, else the exponential-backoff `fallback`."""
+    raw = response.headers.get("Retry-After", "").strip()
+    try:
+        seconds = float(raw)
+    except ValueError:
+        return fallback
+    return min(max(seconds, 0.0), MAX_RETRY_AFTER)
+
+
+def _request(
+    client: httpx.Client,
+    method: str,
+    url: str,
+    *,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+    json: Any = None,
+    attempts: int,
+    parse: Callable[[httpx.Response], T],
+) -> T:
+    """Request with exponential backoff on transient errors and parse failures. A
+    `Retry-After` header on a retryable status overrides the backoff delay."""
+    delay = 1.0
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        wait = delay
+        try:
+            response = client.request(method, url, params=params, headers=headers, json=json)
+            if response.status_code in RETRY_STATUSES and attempt < attempts:
+                time.sleep(_retry_after(response, delay))
+                delay *= 2
+                continue
+            response.raise_for_status()
+            return parse(response)
+        except (httpx.TransportError, httpx.HTTPStatusError, ValueError) as exc:
+            last_error = exc
+            if attempt < attempts:
+                if isinstance(exc, httpx.HTTPStatusError):
+                    wait = _retry_after(exc.response, delay)
+                time.sleep(wait)
+                delay *= 2
+    raise SourceError(
+        f"{method} {url} failed after {attempts} attempts: {last_error}"
+    ) from last_error
+
+
 def _get(
     client: httpx.Client,
     url: str,
@@ -40,24 +91,29 @@ def _get(
     attempts: int,
     parse: Callable[[httpx.Response], T],
 ) -> T:
-    """GET with exponential backoff on transient errors and parse failures."""
-    delay = 1.0
-    last_error: Exception | None = None
-    for attempt in range(1, attempts + 1):
-        try:
-            response = client.get(url, params=params, headers=headers)
-            if response.status_code in RETRY_STATUSES and attempt < attempts:
-                time.sleep(delay)
-                delay *= 2
-                continue
-            response.raise_for_status()
-            return parse(response)
-        except (httpx.TransportError, httpx.HTTPStatusError, ValueError) as exc:
-            last_error = exc
-            if attempt < attempts:
-                time.sleep(delay)
-                delay *= 2
-    raise SourceError(f"GET {url} failed after {attempts} attempts: {last_error}") from last_error
+    return _request(
+        client, "GET", url, params=params, headers=headers, attempts=attempts, parse=parse
+    )
+
+
+def post_json(
+    client: httpx.Client,
+    url: str,
+    body: Any,
+    *,
+    headers: dict[str, str] | None = None,
+    attempts: int = 3,
+) -> Any:
+    """POST a JSON body with the same backoff as `get_json`. Returns parsed JSON."""
+    return _request(
+        client,
+        "POST",
+        url,
+        headers=headers,
+        json=body,
+        attempts=attempts,
+        parse=lambda r: r.json(),
+    )
 
 
 def get_json(

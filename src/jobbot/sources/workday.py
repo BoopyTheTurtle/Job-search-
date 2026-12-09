@@ -10,7 +10,7 @@ Sites come from config/companies.yaml (`ats: workday`, slug `tenant.wdN/site`, e
 `ardian.wd103/ArdianCareers`).
 
 params: `companies` (list of slugs; default: the watchlist), `max_pages` (20 postings per
-page, default 10), `page_delay` (seconds between requests, default 0.5).
+page, default 10), `page_delay` (seconds between requests, default 1.0).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from typing import Any
 
 import httpx
 
-from jobbot.http import SourceError, get_json
+from jobbot.http import SourceError, get_json, post_json
 from jobbot.models import RawJob
 from jobbot.sources import register
 from jobbot.sources._common import MAX_PAGES, as_utc, from_iso, text
@@ -77,7 +77,7 @@ class Workday:
         self._boards = slugs(params, "workday")
         self._names = {} if "companies" in params else names("workday")
         self._max_pages = max(1, min(int(params.get("max_pages", 10)), MAX_PAGES))
-        self._page_delay = float(params.get("page_delay", 0.5))
+        self._page_delay = float(params.get("page_delay", 1.0))
 
     def _pause(self) -> None:
         if self._page_delay > 0:
@@ -116,13 +116,7 @@ class Workday:
         return crawl_boards(self.name, self._boards, board, limit)
 
     def _post(self, url: str, body: dict[str, Any]) -> dict[str, Any]:
-        try:
-            response = self._client.post(url, json=body)
-            response.raise_for_status()
-            data = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise SourceError(f"POST {url} failed: {exc}") from exc
-        return _obj(data)
+        return _obj(post_json(self._client, url, body))
 
     @staticmethod
     def _to_raw(item: dict[str, Any], detail: dict[str, Any], slug: str, base: str) -> RawJob:

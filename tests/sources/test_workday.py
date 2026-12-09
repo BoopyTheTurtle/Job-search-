@@ -16,6 +16,11 @@ API = "https://ardian.wd103.myworkdayjobs.com/wday/cxs/ardian/ArdianCareers"
 PARAMS = {"companies": [SLUG], "page_delay": 0}
 
 
+@pytest.fixture(autouse=True)
+def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("jobbot.http.time.sleep", lambda _s: None)
+
+
 def _json(name: str) -> object:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
@@ -103,3 +108,42 @@ def test_workday_helpers() -> None:
     assert not is_recent("Posted 9 Days Ago", since, now)
     assert is_recent("Posted 30+ Days Ago", None, now)
     assert is_recent("Reposted", since, now)
+
+
+@respx.mock
+def test_workday_retries_list_and_detail_on_429() -> None:
+    listing_ok = httpx.Response(200, json=_json("ardian_list.json"))
+    listing = respx.post(f"{API}/jobs").mock(
+        side_effect=[httpx.Response(429, headers={"Retry-After": "7"}), listing_ok]
+    )
+    paths = {p["externalPath"]: i for i, p in enumerate(_json("ardian_list.json")["jobPostings"])}  # type: ignore[index]
+    seen: set[str] = set()
+
+    def detail(request: httpx.Request) -> httpx.Response:
+        path = request.url.path.removeprefix("/wday/cxs/ardian/ArdianCareers")
+        if path not in seen:
+            seen.add(path)
+            return httpx.Response(429)
+        return httpx.Response(200, json=_json(f"ardian_detail_{paths[path]}.json"))
+
+    respx.get(url__startswith=f"{API}/job/").mock(side_effect=detail)
+    since = datetime.now(tz=UTC) - timedelta(days=7)
+    with httpx.Client() as client:
+        jobs = list(build("workday", client, PARAMS).fetch(since))
+    assert listing.call_count == 2
+    assert len(jobs) == 2
+
+
+@respx.mock
+def test_retry_after_header_sets_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("jobbot.http.time.sleep", waits.append)
+    respx.post(f"{API}/jobs").mock(
+        side_effect=[
+            httpx.Response(429, headers={"Retry-After": "7"}),
+            httpx.Response(200, json={"jobPostings": []}),
+        ]
+    )
+    with httpx.Client() as client:
+        assert list(build("workday", client, PARAMS).fetch(None)) == []
+    assert waits == [7.0]
