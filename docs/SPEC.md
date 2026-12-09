@@ -1,6 +1,6 @@
 # Job Search Bot — Specification
 
-Status: Draft v0.1 (Phase 0) · Last updated: 2026-10-03 · Owner: @BoopyTheTurtle
+Status: Draft v0.2 · Last updated: 2026-12-09 · Owner: @BoopyTheTurtle
 
 ## 1. Purpose
 
@@ -19,6 +19,12 @@ private equity, ESG and sustainable finance, and project administration; it acce
 remote, hybrid and on-site work in the EU and Switzerland (not the UK), favours Benelux,
 France, Spain, Portugal and Switzerland, and reads English and French. Its sources are
 listed in `docs/inventory/impact-finance-sources.md`.
+
+Since 2026-12-09 a third search, **Applied AI**, covers people who build products,
+automations and agents with existing AI models (role family `applied_ai`; see
+`GLOSSARY.md`). It values experience over a computer-science degree: a degree gate lowers
+the score. It accepts remote EU-eligible work and hybrid work anywhere in Latvia, and reads
+English and Latvian.
 
 ## 2. Interview summary (what was decided)
 
@@ -160,8 +166,11 @@ Sources are grouped into tiers; each tier maps to a roadmap phase.
 | D | ATS public boards | Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, Teamtailor | Direct from employers, no intermediary, excellent data quality. Needs a company watchlist |
 | E | Permissive HTML | National IT boards whose robots.txt and terms allow it | Gap-fill only, last resort, each one needs an explicit ToS note in the PR |
 
-Excluded: LinkedIn, Indeed, Glassdoor, StepStone, Xing, Monster, Totaljobs and any
-site whose terms forbid automated access. These may be added later only via an
+Excluded: LinkedIn, Indeed, Glassdoor, StepStone, Xing, Monster, Totaljobs, CV.lv (terms
+forbid extracts or copies of its database), visidarbi.lv (terms forbid automated scripts),
+Careerjet (terms forbid redistribution; robots.txt disallows its feeds) and any site whose
+terms forbid automated access. Remotive is disabled: its robots.txt disallows `/api/*`, and
+where API docs and robots.txt disagree, the stricter rule wins. These may be added later only via an
 official partner API.
 
 ### Connector contract
@@ -216,7 +225,9 @@ Keyword taxonomy in `config/taxonomy.yaml`: include patterns per family, global 
 patterns (`sales engineer`, `recruiter`, `account executive`, `IT sales`, `nurse`).
 Families: `software_dev`, `devops_cloud`, `data_ml_ai`, `it_ops_qa_product` (IT search);
 `intl_development`, `finance_investment`, `private_equity`, `project_admin`
-(impact-finance search). Exclusions only one search needs live in that search's
+(impact-finance search); `applied_ai` (Applied AI search: AI, applied-AI, AI-automation,
+LLM and agent engineers, AI solutions and forward-deployed engineers; not ML research or
+data science). Exclusions only one search needs live in that search's
 `exclude_title_patterns`.
 Title match weighs 3x description match. Ties → `other`, except a tie among the families
 listed in `tie_break`, which goes to the earliest listed. Jobs whose family is `other`
@@ -242,6 +253,7 @@ From structured fields where available; else title/description patterns for
 | Posted within 7 days | +5 |
 | Salary present | +5 |
 | Profile keyword boosts (e.g. `python`, `typescript`) | +1 each, max +5 |
+| Degree gate ("PhD required", "Master's in Computer Science required"), searches with `penalize_degree_gate` | −20 |
 | Blocklisted company or title pattern | hard exclude |
 
 Digest sections: **Strong (≥70)**, **Possible (50–69, verify eligibility)**,
@@ -294,10 +306,12 @@ later `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `REED_API_KEY`, `JOOBLE_API_KEY`,
   `main` protected and the PR history clean.
 - **Budget:** one run ≈ 5–10 minutes. Well inside the 2,000 free minutes/month.
 - **Failure policy:** per-source failures are reported in the digest footer; the
-  workflow is red only on store write failure or >50% source failure. Red runs open or
+  workflow is red only on store write or `data` push failure, or >50% source failure. Red runs open or
   update a GitHub issue labelled `crawl-failure` (Phase 2).
-- **Retention:** SQLite grows ~1–3 MB/month. Prune `description_text` for jobs older
-  than 180 days (Phase 4).
+- **Retention (ADR-0005):** the store is committed as `jobbot.sqlite.gz`. Postings that
+  reached no digest lose `description_text` after 14 days; their dedupe keys stay. The
+  raw store hit GitHub's 100 MB file limit in seven weeks, and every run from 2026-10-28
+  to 2026-12-03 failed to push.
 
 ## 11. Quality, testing, CI
 

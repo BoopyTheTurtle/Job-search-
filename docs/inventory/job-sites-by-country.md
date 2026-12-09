@@ -181,10 +181,12 @@ Public employment services are the best legal entry points: Sweden (JobTech JobS
 
 | Site | Type | Access | Scraping stance | Notes |
 |---|---|---|---|---|
-| CV.lv (Alma Career) | GB | HTML only | unclear (unverified) | LV/EN/RU. |
-| visidarbi.lv | AGG | HTML only | unclear (unverified) | Latvian aggregator. |
-| MeetFrank | IT | HTML only | unclear | English. |
-| NVA CVVP (cvvp.nva.gov.lv) | PES | HTML only (internal JSON REST API, no login) | unclear | Latvian; no official docs found. |
+| CV.lv (Alma Career) | GB | HTML only | **forbidden**: terms (hr.cv.lv/darba-mekletajs) bar extracts or copies of the database | LV/EN/RU. Checked 2026-12-09. |
+| visidarbi.lv | AGG | HTML only | **forbidden**: terms cl. 2.5 bars automated scripts | Latvian aggregator. Checked 2026-12-09. |
+| MeetFrank | IT | HTML only | unclear: returns 403 to bots | English. |
+| NVA CVVP (cvvp.nva.gov.lv) | PES | HTML only (internal JSON REST API, no login) | robots.txt allows `*`; no terms found. Approved 2026-12-09 under the robots-and-no-ban rule | Latvian; no official docs found. |
+| NVA open data (data.gov.lv) | PES | CSV, daily, CC0 | permissive | State-sector vacancies only, no remote field; low value for IT. |
+| Prakse.lv | IT | HTML only | terms not found | Internships only. |
 
 ## Lithuania
 

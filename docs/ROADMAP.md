@@ -45,7 +45,7 @@ one PR. Items are ordered by dependency within a phase.
 - [ ] Connector: Jooble, The Muse, Careerjet (keys permitting)
 - [x] Per-country remote vocabulary (DE, FR, ES, IT, NL, PL, SV, NO, FI, LV)
 - [x] Crawl failure → GitHub issue automation (`crawl-failure` label)
-- [ ] Source health dashboard section in digest
+- [ ] Source health dashboard section in digest (now Phase 2c, PR 3)
 
 ## Phase 2b — Impact-finance search (ADR-0004)
 - [x] Parallel searches in `config/searches/`, one digest and email each; new role families
@@ -57,6 +57,17 @@ one PR. Items are ordered by dependency within a phase.
 - [ ] Connector: UN Careers (approved 2026-10-05, unofficial endpoint)
 - [x] Watchlist seed: every researched employer a connector can read (7 employers)
 - [ ] Later, maybe: ReliefWeb API (needs an approved appname), Jooble (needs a key)
+
+## Phase 2c — Audit fixes, Applied AI search, Latvia (2026-12-09)
+Source audit of runs to 2026-10-21: adzuna (499 postings in a digest, 6% yield),
+francetravail (206, 7%) and himalayas (80, 4%) carry the digests; weworkremotely, jobicy
+and reed have the best yield (23–26%). Arbeitnow stored 7,597 postings at 0.7% yield.
+- [ ] PR 1: prune and compress the store, alert on a failed `data` push (ADR-0005). Blocks the rest
+- [ ] PR 2: restrict Arbeitnow to remote postings or disable it; disable RemoteOK (1 of 78) and Remotive (robots.txt); slow Workday with backoff (429 on all boards)
+- [ ] PR 3: source yield per source in the digest footer
+- [ ] PR 4: `applied_ai` role family, degree-gate penalty, Applied AI search with Himalayas, Jobicy and Adzuna queries
+- [ ] PR 5: NVA CVVP connector (Latvia), disabled until a smoke run; keep only above 5% yield
+- [ ] Later: Jooble, once the owner holds a key and its Latvia coverage is checked
 
 ## Phase 3 — Employer-direct (ATS)
 - [x] ATS connectors: Greenhouse, SmartRecruiters, Recruitee (live dry-run 2026-10-05)

@@ -16,6 +16,7 @@ Verification legend: **verified** = confirmed against official docs or a primary
 - Remote/location fields: `candidate_required_location` (free text, e.g. `Worldwide`, `Europe`, `USA`, `UK`), `job_type` (`full_time`, `contract`, `part_time`, `freelance`, `internship`), `publication_date` (ISO 8601), `salary`, `description` (HTML), `url`.
 - Rate limit: official guidance "max ~4 calls/day"; more than ~2 req/min gets blocked. Data has a 24 h delay.
 - Terms: must link back and credit Remotive; forbidden to re-submit jobs to other aggregators (Jooble, Google Jobs) or collect signups off their listings.
+- robots.txt (checked 2026-12-09): `User-agent: *` / `Disallow: /api/*`. Conflicts with the API docs; the source is disabled (stricter rule wins).
 - Coverage: global, English, remote only. Good EU share.
 
 ### Arbeitnow
