@@ -11,13 +11,13 @@
 # `enabled: false` until their own smoke run passes.
 sources:
   remotive:
-    enabled: true
+    enabled: false          # robots.txt (checked 2026-12-09): "User-agent: *" / "Disallow: /api/*"; stricter than the API docs, ADR-0001
     tier: A
     terms: https://github.com/remotive-com/remote-jobs-api
     rate_limit_rps: 0.1   # Remotive: a few calls per day; we make one per run
     params: {}
   arbeitnow:
-    enabled: true
+    enabled: false          # 7,597 postings stored, 0.7% reached a digest; API has no remote filter (remote=true is ignored)
     tier: A
     terms: https://www.arbeitnow.com/api
     rate_limit_rps: 1.0   # 429s on bursts: 1 s between pages, 10 pages max (see connector)
@@ -25,7 +25,7 @@ sources:
       page_delay: 1.0
       max_pages: 10
   remoteok:
-    enabled: true
+    enabled: false          # 1 of 78 postings reached a digest
     tier: A
     terms: https://remoteok.com/api   # legal notice is element 0 of the response
     rate_limit_rps: 0.5   # unpublished; one request per run (~100 most recent jobs)
@@ -125,7 +125,7 @@ sources:
     enabled: true           # live dry-run crawl passed 2026-10-05; fixture is a trimmed real response
     tier: D
     terms: https://ardian.wd103.myworkdayjobs.com/robots.txt   # career-site JSON API; robots.txt allows it, no published API terms
-    rate_limit_rps: 2.0     # none published; list pages of 20 + one detail per new posting, 0.5 s apart
+    rate_limit_rps: 0.5     # none published; returned 429 on all 3 boards 2026-12-03; 2 s apart, backoff on 429
     params:
       max_pages: 10
-      page_delay: 0.5
+      page_delay: 2.0
